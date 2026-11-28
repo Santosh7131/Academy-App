@@ -2,20 +2,19 @@
 // and joining another; a student's own password and deleting their account (a tutor's login goes with their tuition instead, from
 // Settings); light or dark; logging out. The phone app's ProfileScreen and account cards
 // (app/lib/features/student/profile_screen.dart, account_cards.dart).
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { LogOutButton, PasswordForm, Section, ThemeField } from '@/components/account';
+import { GoogleAgain } from '@/components/google';
 import { Icon } from '@/components/icon';
-import { LoadingRows, Page, PageHead, useTitle } from '@/components/page';
+import { Page, PageHead, useTitle } from '@/components/page';
 import { Badge, Card, Notice } from '@/components/ui/bits';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Field, PasswordInput } from '@/components/ui/field';
 import { ConfirmDialog, Dialog, DialogContent } from '@/components/ui/overlays';
 import { messageOf } from '@/lib/api';
 import { className } from '@/lib/format';
-import { showGoogleButton, useGoogleClientId } from '@/lib/google';
 import { session, useSession } from '@/lib/session';
-import { isDark } from '@/lib/theme';
 
 function Fact({ k, children }: { k: string; children: ReactNode }) {
   return (
@@ -190,7 +189,7 @@ function ProveDialog({ open, google, onClose }: { open: boolean; google: boolean
       <DialogContent title={google ? 'Choose your Google account again' : 'Type your password'} description="To delete your account for good.">
         {google ? (
           <div className="flex flex-col gap-3">
-            <GoogleAgain onToken={(t) => void remove({ id_token: t })} />
+            <GoogleAgain what="the account" onToken={(t) => void remove({ id_token: t })} />
             {error && <Notice>{error}</Notice>}
             {busy && <p className="text-sm text-muted-foreground">Deleting…</p>}
           </div>
@@ -220,34 +219,4 @@ function ProveDialog({ open, google, onClose }: { open: boolean; google: boolean
       </DialogContent>
     </Dialog>
   );
-}
-
-/** Google's button once more, for a fresh token that says this is the same Google account. */
-function GoogleAgain({ onToken }: { onToken: (token: string) => void }) {
-  const config = useGoogleClientId();
-  const clientId = config.data ?? null;
-  const slot = useRef<HTMLDivElement>(null);
-  const handler = useRef(onToken);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    handler.current = onToken;
-  });
-  useEffect(() => {
-    const el = slot.current;
-    if (!clientId || !el) return;
-    let live = true;
-    let stop: (() => void) | null = null;
-    showGoogleButton(el, clientId, { dark: isDark(), text: 'continue_with', width: el.clientWidth }, (t) => handler.current(t)).then(
-      (s) => (live ? (stop = s) : s()),
-      () => live && setFailed(true),
-    );
-    return () => {
-      live = false;
-      stop?.();
-    };
-  }, [clientId]);
-
-  if (config.isPending) return <LoadingRows rows={1} />;
-  if (!clientId || failed) return <Notice tone="warning">Google can't be reached from here right now, so the account can't be deleted. Try again later.</Notice>;
-  return <div ref={slot} className="flex min-h-11 w-full justify-center" />;
 }

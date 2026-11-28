@@ -1,8 +1,8 @@
 // Every page's address, and who may open it: the web app's copy of app/lib/router.dart's redirect. A signed-out person goes to the
-// login (and back to the page they asked for once in), a tutor with no tuition sets one up, a student in no tuition asks to join
-// one, and each side's pages are its own.
+// login (and back to the page they asked for once in), a student who opened a join link sees it as soon as they are in, a tutor
+// with no tuition sets one up, a student in no tuition asks to join one, and each side's pages are its own.
 import { createHashRouter, Navigate, Outlet, redirect, useLocation } from 'react-router';
-import { homeOf, session, useSession } from '@/lib/session';
+import { landingOf, session, useSession } from '@/lib/session';
 import { LoginPage, SignUpPage } from '@/pages/auth';
 import { Boot, CrashPage, NotFound, UpdatePage } from '@/pages/misc';
 import { onboarding, SetupPage } from '@/pages/setup';
@@ -48,15 +48,12 @@ function Root() {
   return <Outlet />;
 }
 
-const within = (path: string | undefined, home: string) => !!path && (path === home || path.startsWith(`${home}/`) || path.startsWith(`${home}?`));
-
 function SignedOutOnly() {
   const s = useSession();
   const loc = useLocation();
   if (!s.signedIn) return <Outlet />;
-  const home = homeOf(s.user?.role);
   const from = (loc.state as { from?: string } | null)?.from;
-  return <Navigate to={within(from, home) ? from! : home} replace />;
+  return <Navigate to={landingOf(s.user?.role, s.pendingJoin, from)} replace />;
 }
 
 function TutorOnly() {
@@ -89,7 +86,7 @@ function StudentOnly() {
 
 function Start() {
   const s = useSession();
-  return <Navigate to={s.signedIn ? homeOf(s.user?.role) : '/login'} replace />;
+  return <Navigate to={s.signedIn ? landingOf(s.user?.role, s.pendingJoin) : '/login'} replace />;
 }
 
 export const router = createRouter([

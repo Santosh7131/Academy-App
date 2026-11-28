@@ -14,11 +14,12 @@ import { Field, Input, Select } from '@/components/ui/field';
 import { Dialog, DialogContent } from '@/components/ui/overlays';
 import { api, ApiError, messageOf } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { count, defaultClosing, duration, groupName, toLocalInput, whenDate } from '@/lib/format';
+import { count, defaultClosing, duration, groupName, inr, toLocalInput, whenDate } from '@/lib/format';
 import { planJson, postPaper, runnerFor, testNameFromFile, type Planned } from '@/lib/papers';
 import { MAX_PAPER_PAGES, pdfPageCount, photoPage, renderPdfPages, uploadPages, type PageUpload } from '@/lib/pictures';
+import { creditWords, leftWords, moreAi, readingPrice } from '@/lib/price';
 import { useSession } from '@/lib/session';
-import { coursePath, groupPath, useRefreshTeacher, useTeacherHome } from '@/lib/teacher';
+import { coursePath, groupPath, usePlan, useRefreshTeacher, useTeacherHome } from '@/lib/teacher';
 
 /** Ten papers at a time is the most: AI reads one paper after another, and a long queue is better made in two goes. */
 const MAX_PAPERS = 10;
@@ -626,6 +627,18 @@ function Times({ s }: { s: MakeSession }) {
   const many = s.items.length > 1;
   const reason = whenReason(s);
   const [tried, setTried] = useState(false);
+  const home = useTeacherHome();
+  const plan = usePlan();
+  // The credit as it is now, not as Home last had it, so a plan bought a minute ago counts.
+  useEffect(() => void home.refetch(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  // The price of every page before AI reads any. A credit that does not cover them all is said, with how far it goes: AI reads until
+  // it runs out and the pages left wait, as before (the phone app refuses here instead). Only a credit that pays for no page keeps the
+  // button off; with no credit known the button stays, and the server still refuses pages the credit does not cover.
+  const price = readingPrice(
+    s.items.reduce((n, it) => n + it.pages, 0),
+    home.data?.credit,
+  );
+  const more = price?.short ? moreAi(plan.data) : null;
   return (
     <Page className="max-w-3xl">
       <PageHead
@@ -703,10 +716,25 @@ function Times({ s }: { s: MakeSession }) {
         </Field>
       </Card>
       {tried && reason && <Notice>{reason}</Notice>}
+      {price?.short && (
+        <Notice tone="warning" action={more?.plans ? <Link to="/t/plan" className={buttonVariants({ size: 'sm', variant: 'outline' })}>See plans</Link> : undefined}>
+          {price.pages === 1 ? 'The page costs' : `The ${count(price.pages, 'page')} cost`} {inr(price.price)}. {creditWords(price)}{' '}
+          {price.affordable > 0 ? 'AI reads until it runs out, and the pages left wait until there is more.' : 'AI can read them once there is more.'}
+          {more && ` ${more.words}`}
+        </Notice>
+      )}
       <div className="flex flex-col gap-2">
+        {price && !price.short && (
+          <p className="text-sm">
+            {count(price.pages, 'page')} {price.pages === 1 ? 'costs' : 'cost'} <span className="font-semibold tabular-nums">{inr(price.price)}</span>
+            {price.pages > 1 && <span className="text-muted-foreground"> ({inr(price.pagePaise)} a page)</span>}.{' '}
+            <span className="text-muted-foreground">{creditWords(price)}</span>
+          </p>
+        )}
         <Button
           size="lg"
           className="w-fit"
+          disabled={price?.affordable === 0}
           onClick={() => {
             setTried(true);
             if (whenReason(s)) return;
@@ -858,6 +886,7 @@ function Work({ s }: { s: MakeSession }) {
 }
 
 function PaperRow({ s, it, first }: { s: MakeSession; it: Item; first: boolean }) {
+  const home = useTeacherHome();
   const status = s.statusOf(it);
   const r = s.runner(it);
   const f = r?.facts;
@@ -902,8 +931,16 @@ function PaperRow({ s, it, first }: { s: MakeSession; it: Item; first: boolean }
       badge = <Badge>Nothing found</Badge>;
       actions = <LeaveOut s={s} it={it} />;
       break;
-    case 'failed':
-      line = it.error;
+    case 'failed': {
+      // Trying again reads the pages still unread, so their price comes before the button.
+      const left = readingPrice(f?.loaded ? f.pages.filter((p) => p.ai_status !== 'done' && p.uploaded !== false).length : 0, home.data?.credit);
+      line = left ? (
+        <>
+          {it.error} <span className="text-muted-foreground">{`${leftWords(left)} ${creditWords(left)}`}</span>
+        </>
+      ) : (
+        it.error
+      );
       badge = <Badge tone="danger">Stopped</Badge>;
       actions = (
         <>
@@ -926,6 +963,7 @@ function PaperRow({ s, it, first }: { s: MakeSession; it: Item; first: boolean }
         </>
       );
       break;
+    }
     case 'posted':
       line = it.testId
         ? `Posted · ${count(it.questions ?? 0, 'question')} · ${it.limit ?? ''} min · ${it.planned?.opens ? `opens ${whenDate(it.planned.opens)}, ` : ''}closes ${whenDate(it.planned!.closes)}`
@@ -943,7 +981,8 @@ function PaperRow({ s, it, first }: { s: MakeSession; it: Item; first: boolean }
       <span className="grid size-9 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">
         <Icon name={status === 'posted' ? 'check-line' : it.pdf ? 'pdf-line' : 'pic-line'} className="size-4.5" />
       </span>
-      <span className="min-w-0 flex-1">
+      {/* At least 12rem for the words: on a phone, two buttons move under them rather than squeeze them into a column. */}
+      <span className="min-w-0 flex-1 basis-48">
         <span className="flex items-center gap-2">
           <span className="truncate font-[550]">{label}</span>
           {badge}

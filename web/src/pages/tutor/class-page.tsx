@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Icon } from '@/components/icon';
 import { EmptyState, ErrorState, LoadingRows, Page, PageHead, useTitle } from '@/components/page';
+import { QrCode, qrPicture, saveFile } from '@/components/qr';
 import { Badge, Card, CardHead, Count, Notice, Progress, Table } from '@/components/ui/bits';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select } from '@/components/ui/field';
@@ -24,9 +25,12 @@ const linkPath = (t: LinkTarget) => (t.kind === 'group' ? `/teacher/groups/${t.c
 
 type JoinLink = { code: string; code_shown: string; url: string };
 
-/** A group's or course's join link: copy it to send, or make a new one (the old one stops working). Made the first time it is asked for. */
+/**
+ * A group's or course's join link and its QR code: copy the link to send, save the QR code as a picture (to send or print), or make
+ * a new link (the old link and QR code stop working). Made the first time it is asked for.
+ */
 export function InviteDialog({ target, open, onOpenChange }: { target: LinkTarget; open: boolean; onOpenChange: (o: boolean) => void }) {
-  const { tuitionId } = useSession();
+  const { tuitionId, tuition } = useSession();
   const link = useQuery({
     queryKey: ['teacher', tuitionId, 'link', linkPath(target)],
     queryFn: ({ signal }) => api.get<{ link: JoinLink }>(linkPath(target), { signal }).then((r) => r.link),
@@ -35,8 +39,25 @@ export function InviteDialog({ target, open, onOpenChange }: { target: LinkTarge
   const [notice, setNotice] = useState<string | null>(null);
   const [renewing, setRenewing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [drawing, setDrawing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const l = link.data;
+
+  /** The QR code as a 1080 by 1350 picture with the group's name, the tuition and the code to type, saved as a download. */
+  async function savePicture() {
+    if (!l) return;
+    setDrawing(true);
+    setError(null);
+    try {
+      const picture = await qrPicture({ data: l.url, title: target.label, subtitle: tuition?.name ?? '', code: l.code_shown });
+      saveFile(picture, `join-${l.code}.png`);
+      setNotice('QR code saved as a picture. Send it to your students, or print it.');
+    } catch (e) {
+      setError(messageOf(e));
+    } finally {
+      setDrawing(false);
+    }
+  }
   const message = l ? `Join ${target.label} on AnyTutor: open ${l.url} and ask to join. Or type the code ${l.code_shown} in AnyTutor.` : '';
 
   const copy = (text: string, what: string) =>
@@ -52,7 +73,7 @@ export function InviteDialog({ target, open, onOpenChange }: { target: LinkTarge
       await api.post(`${linkPath(target)}/new`);
       await link.refetch();
       setRenewing(false);
-      setNotice('A new link is ready. The old one no longer works.');
+      setNotice('A new link is ready. The old link and QR code no longer work.');
     } catch (e) {
       setError(messageOf(e));
     } finally {
@@ -63,13 +84,19 @@ export function InviteDialog({ target, open, onOpenChange }: { target: LinkTarge
   return (
     <>
       <Dialog open={open && !renewing} onOpenChange={(o) => (onOpenChange(o), !o && (setNotice(null), setError(null)))}>
-        <DialogContent title={`Invite students to ${target.label}`} description="Students open the link, or type its code in AnyTutor, and ask to join. You let them in from Join requests.">
+        <DialogContent
+          title={`Invite students to ${target.label}`}
+          description="Students scan the QR code with their phone camera, open the link, or type its code in AnyTutor, and ask to join. You let them in from Join requests."
+        >
           {link.isPending ? (
             <LoadingRows rows={2} className="p-0" />
           ) : link.isError ? (
             <ErrorState error={link.error} onRetry={() => void link.refetch()} className="p-0" />
           ) : l ? (
             <div className="flex flex-col gap-4">
+              <div className="flex justify-center rounded-lg border border-border bg-muted p-4">
+                <QrCode data={l.url} label={`QR code to join ${target.label}`} className="size-48" />
+              </div>
               <div className="flex flex-col gap-1 rounded-lg border border-border bg-muted px-4 py-3">
                 <span className="break-all font-mono text-[0.875rem]">{l.url}</span>
                 <span className="text-[0.875rem] text-muted-foreground">
@@ -85,6 +112,10 @@ export function InviteDialog({ target, open, onOpenChange }: { target: LinkTarge
                 </Button>
                 <Button variant="outline" onClick={() => void copy(l.url, 'Link')}>
                   Copy the link alone
+                </Button>
+                <Button variant="outline" busy={drawing} onClick={() => void savePicture()}>
+                  <Icon name="pic-line" className="size-4" />
+                  Save the QR code as a picture
                 </Button>
                 <Button variant="ghost" onClick={() => setRenewing(true)}>
                   Make a new link
@@ -103,7 +134,7 @@ export function InviteDialog({ target, open, onOpenChange }: { target: LinkTarge
         error={error}
         onConfirm={() => void renew()}
       >
-        <p>The link and code you shared so far stop working. Students who already asked to join still wait in Join requests.</p>
+        <p>The link, QR code and code you shared so far stop working. Students who already asked to join still wait in Join requests.</p>
       </ConfirmDialog>
     </>
   );

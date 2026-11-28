@@ -8,6 +8,7 @@ import { generateKeyPairSync, sign, type KeyObject } from 'node:crypto';
 process.env.DATABASE_URL ||= 'postgres://nobody@127.0.0.1:9/none';
 delete process.env.JOIN_LINK_BASE;
 delete process.env.APP_DOWNLOAD_URL;
+delete process.env.WEB_APP_URL;
 const { useGoogleTestKeys, verifyGoogleToken } = await import('../api/src/lib/google.ts');
 const { joinPage, linkCodeIn, linkUrl, newLinkCode, readJoin, showLinkCode, targetLabel } = await import('../api/src/lib/join-links.ts');
 const { APP_ID } = await import('../api/src/lib/brand.ts');
@@ -128,6 +129,18 @@ check('with a download page, the app link falls back to it, and a button offers 
 process.env.APP_DOWNLOAD_URL = 'javascript:alert(1)';
 check('a download address that is not https is never used', !joinPage(link, link.code).includes('javascript:'));
 delete process.env.APP_DOWNLOAD_URL;
+check('with no web app address set, the page offers no browser', !page.includes('#/join/') && !page.includes('in the browser'));
+process.env.WEB_APP_URL = 'https://example.com/app';
+const withWeb = joinPage(link, link.code);
+check('with the web app\'s address, the page opens it at the link, before the Android app',
+  withWeb.includes('href="https://example.com/app/#/join/KR7Q4MPAXZ"') && withWeb.indexOf('#/join/') < withWeb.indexOf('intent://'), withWeb.match(/href="[^"]*#\/join\/[^"]*"/)?.[0]);
+check('and drops the line about having no app, and still runs no script', !withWeb.includes('No app yet') && !/<script/i.test(withWeb) && !/\son\w+=/i.test(withWeb));
+process.env.WEB_APP_URL = ' https://example.com/app/ ';
+check('the web app\'s address works with its last slash, or with spaces around it', joinPage(link, link.code).includes('href="https://example.com/app/#/join/KR7Q4MPAXZ"'));
+check('a link that stopped working never offers the web app', !joinPage(undefined, '').includes('#/join/'));
+process.env.WEB_APP_URL = 'javascript:alert(1)//https://example.com/app/';
+check('a web app address that is not https is never used', !joinPage(link, link.code).includes('javascript:') && !joinPage(link, link.code).includes('#/join/'));
+delete process.env.WEB_APP_URL;
 const gonePage = joinPage(undefined, '');
 check('a link that stopped working opens a page that says so', gonePage.includes('This link has stopped working') && !gonePage.includes('intent://'));
 check('the page follows the phone\'s light or dark setting', page.includes('prefers-color-scheme:dark'));

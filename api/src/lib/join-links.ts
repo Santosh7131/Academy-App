@@ -120,25 +120,55 @@ export function linkUrl(code: string, requestUrl: string): string {
   return `${base}/j/${code}`;
 }
 
+/**
+ * Where the web app asks to join with a link: its join address (…/app/#/join/<code>), which keeps the code through logging in
+ * or making an account and then offers Ask to join. WEB_APP_URL is the web app's https address, such as
+ * https://example.com/app/, with or without the last slash. Without it, or with an address that is not https, there is none.
+ */
+export function webJoinUrl(code: string): string | null {
+  const raw = (process.env.WEB_APP_URL ?? '').trim();
+  if (!/^https:\/\//i.test(raw)) return null;
+  try {
+    const url = new URL(raw);
+    url.hash = '';
+    if (!url.pathname.endsWith('/')) url.pathname += '/';
+    return `${url.href}#/join/${code}`;
+  } catch {
+    return null;
+  }
+}
+
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
 
 /**
  * The page a link opens in a phone's browser (a QR code scanned with the camera opens it too). It names the tuition and
- * the group or course, opens the app at its join screen (Android's intent link, which falls back to the download page
- * when the app is not on the phone), and says how to type the code instead. No scripts, no cookies, nothing that moves.
+ * the group or course, opens the web app at the link when WEB_APP_URL is set, opens the Android app at its join screen
+ * (an intent link, which falls back to the download page when the app is not on the phone), and says how to type the code
+ * instead. No scripts, no cookies, nothing that moves.
  */
 export function joinPage(link: LinkInfo | undefined, code: string): string {
   const download = (process.env.APP_DOWNLOAD_URL ?? '').trim();
-  const fallback = /^https:\/\//.test(download) ? `S.browser_fallback_url=${encodeURIComponent(download)};` : '';
+  const hasDownload = /^https:\/\//.test(download);
+  const fallback = hasDownload ? `S.browser_fallback_url=${encodeURIComponent(download)};` : '';
   const open = `intent://app/join/${code}#Intent;scheme=${APP_ID};package=${APP_ID};${fallback}end`;
+  const web = link ? webJoinUrl(code) : null;
+  // With the web app's address set, the browser comes first, as it needs nothing installed on any phone or computer. The
+  // Android app is then named as such, and the line about having no app goes, since the browser needs none.
+  const ways = web
+    ? `<p>You have been invited to join. Open ${esc(APP_NAME)} to ask; your tutor lets you in.</p>
+       <a class="button" href="${esc(web)}">Open ${esc(APP_NAME)} in the browser</a>
+       <a class="button plain" href="${esc(open)}">Open the Android app</a>
+       ${hasDownload ? `<a class="button plain" href="${esc(download)}">Get the Android app</a>` : ''}
+       <p class="small">Or open ${esc(APP_NAME)}, choose Join a tuition, and type <b>${esc(showLinkCode(code))}</b>.</p>`
+    : `<p>You have been invited to join. Open the app to ask; your tutor lets you in.</p>
+       <a class="button" href="${esc(open)}">Open in ${esc(APP_NAME)}</a>
+       ${hasDownload ? `<a class="button plain" href="${esc(download)}">Get the app</a>` : `<p class="small">No app yet? Ask your tutor for the download link.</p>`}
+       <p class="small">Or open the app, choose Join a tuition, and type <b>${esc(showLinkCode(code))}</b>.</p>`;
   const body = link
     ? `<p class="kicker">${esc(APP_NAME)}</p>
        <h1>${esc(link.tuition_name)}</h1>
        <p class="target">${esc(targetLabel(link))}</p>
-       <p>You have been invited to join. Open the app to ask; your tutor lets you in.</p>
-       <a class="button" href="${esc(open)}">Open in ${esc(APP_NAME)}</a>
-       ${/^https:\/\//.test(download) ? `<a class="button plain" href="${esc(download)}">Get the app</a>` : `<p class="small">No app yet? Ask your tutor for the download link.</p>`}
-       <p class="small">Or open the app, choose Join a tuition, and type <b>${esc(showLinkCode(code))}</b>.</p>`
+       ${ways}`
     : `<p class="kicker">${esc(APP_NAME)}</p>
        <h1>This link has stopped working</h1>
        <p>Your tutor may have made a new one. Ask them for the new link or QR code.</p>`;

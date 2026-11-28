@@ -11,6 +11,7 @@ import { Avatar, Badge, Card, Notice } from '@/components/ui/bits';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Field, Input, PasswordInput, Segmented } from '@/components/ui/field';
 import { LogOutButton, PasswordForm, Saved, Section, ThemeField } from '@/components/account';
+import { GoogleAgain } from '@/components/google';
 import { ConfirmDialog, Dialog, DialogContent, Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/overlays';
 import { api, messageOf } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -844,9 +845,9 @@ function Goes({ icon, children }: { icon: IconName; children: ReactNode }) {
 }
 
 /**
- * Deleting the tuition, for its owner: what goes, what is lost, and their password to say so (POST /teacher/tuition/delete). The
- * server refuses while a plan payment waits to be checked, so the button waits too. Students keep their accounts; tutors who teach
- * nowhere else lose theirs, the owner too.
+ * Deleting the tuition, for its owner: what goes, what is lost, and their password to say so, or for a login made with Google the
+ * same Google account chosen again (POST /teacher/tuition/delete). The server refuses while a plan payment waits to be checked, so
+ * the button waits too. Students keep their accounts; tutors who teach nowhere else lose theirs, the owner too.
  */
 export function DeleteTuitionPage() {
   useTitle('Delete the tuition');
@@ -856,6 +857,8 @@ export function DeleteTuitionPage() {
   const credit = useTeacherGet<CreditNow>('credit', '/teacher/credit', owner);
   const plan = usePlan();
   const [password, setPassword] = useState('');
+  // Google's answer once the owner has chosen their Google account again. Choosing it does not delete anything: the button does.
+  const [token, setToken] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -865,15 +868,15 @@ export function DeleteTuitionPage() {
   const lastDay = p && (p.name === 'basic' || p.name === 'pro') && !p.lapsed ? p.last_day : null;
   const planWaiting = sum(plan.data?.waiting);
   const google = s.signedInWith === 'google';
-  const ready = !!password && !busy && planWaiting === 0;
+  const ready = (google ? !!token : !!password) && !busy && planWaiting === 0;
 
-  const remove = async (e: FormEvent) => {
-    e.preventDefault();
+  const remove = async (e?: FormEvent) => {
+    e?.preventDefault();
     if (!ready) return;
     setBusy(true);
     setError(null);
     try {
-      const r = await api.post<{ account_deleted?: boolean }>('/teacher/tuition/delete', { secret: password });
+      const r = await api.post<{ account_deleted?: boolean }>('/teacher/tuition/delete', google ? { id_token: token } : { secret: password });
       // With the login gone there is nothing to log out of; a tutor who teaches elsewhere carries on there.
       if (r.account_deleted) session.drop();
       else {
@@ -882,6 +885,8 @@ export function DeleteTuitionPage() {
       }
     } catch (e) {
       setError(messageOf(e));
+      // After a refusal the Google account is chosen again: it may have been another one, or its answer too old.
+      setToken(null);
       setBusy(false);
     }
   };
@@ -924,9 +929,24 @@ export function DeleteTuitionPage() {
           </Card>
           <Card className="p-5">
             {google ? (
-              <p className="text-sm text-muted-foreground">
-                Deleting the tuition asks for your password, and a login made with Google has none. This cannot be done from a Google login yet.
-              </p>
+              <div className="flex flex-col gap-4">
+                <p className="text-sm font-medium">Choose your Google account again to delete it</p>
+                {token ? (
+                  <Notice tone="success">Google account chosen. Delete the tuition when you are ready.</Notice>
+                ) : (
+                  <GoogleAgain what="the tuition" onToken={(t) => (setToken(t), setError(null))} />
+                )}
+                {error && <Notice>{error}</Notice>}
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Link to="/t/settings" className={buttonVariants({ variant: 'outline' })}>
+                    Keep the tuition
+                  </Link>
+                  <Button variant="destructive" busy={busy} disabled={!ready} onClick={() => void remove()}>
+                    <Icon name="delete-line" />
+                    Delete the tuition
+                  </Button>
+                </div>
+              </div>
             ) : (
               <form onSubmit={remove} className="flex flex-col gap-4">
                 <Field id="delete-password" label="Type your password to delete it">

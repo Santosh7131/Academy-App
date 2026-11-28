@@ -13,7 +13,7 @@ import { Field, Input, Textarea } from '@/components/ui/field';
 import { ConfirmDialog, Dialog, DialogContent, Tab, TabList, TabPanel, Tabs } from '@/components/ui/overlays';
 import { api, ApiError, messageOf } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { count, defaultClosing, suggestedLimit, whenDate } from '@/lib/format';
+import { count, defaultClosing, inr, suggestedLimit, whenDate } from '@/lib/format';
 import {
   candidates,
   chipsFor,
@@ -42,6 +42,7 @@ import {
   type Placed,
 } from '@/lib/papers';
 import { cutOut, figureFromFile, loadImage, uploadFigure } from '@/lib/pictures';
+import { creditWords, leftWords, readingPrice } from '@/lib/price';
 import { useSession } from '@/lib/session';
 import { coursePath, groupPath, useRefreshTeacher, useTeacherHome } from '@/lib/teacher';
 import { questionLink } from './question';
@@ -173,6 +174,8 @@ export function PaperPage() {
     skipped: drafts.filter((d) => d.status === 'discarded').length,
   };
   const unread = pages.filter((x) => x.ai_status !== 'done' && x.uploaded !== false).length;
+  // What reading the pages left costs, shown before the tutor starts it (Read with AI, or Try again).
+  const readPrice = readingPrice(unread, home.data?.credit);
   const missing = f.missingPages;
   const reading = r.running && (r.stage === 'reading' || r.stage === 'answers');
   const noAnswer = live.filter((d) => d.status === 'draft' && d.kind === 'mcq' && d.correct_option == null).length;
@@ -333,10 +336,12 @@ export function PaperPage() {
       ) : r.problem ? (
         <Notice tone={r.noCredit ? 'warning' : 'danger'} action={<Button size="sm" variant="outline" onClick={() => void r.run()}><Icon name="refresh-1-line" className="size-4" />Try again</Button>}>
           {r.noCredit ? 'The AI credit ran out before every page was read. When there is more, try again.' : r.problem}
+          {readPrice && ` ${leftWords(readPrice)} ${creditWords(readPrice)}`}
         </Notice>
       ) : unread > 0 && !r.running ? (
-        <Notice tone="info" action={<Button size="sm" variant="outline" onClick={() => void r.run()}><Icon name="sparkles-line" className="size-4" />Read with AI</Button>}>
+        <Notice tone={readPrice?.short ? 'warning' : 'info'} action={<Button size="sm" variant="outline" onClick={() => void r.run()}><Icon name="sparkles-line" className="size-4" />Read with AI</Button>}>
           {count(unread, 'page')} not read yet.
+          {readPrice && ` Reading ${unread === 1 ? 'it' : 'them'} costs ${inr(readPrice.price)}. ${creditWords(readPrice)}`}
         </Notice>
       ) : unanswered > 0 && !r.running ? (
         <Notice tone="info" action={<Button size="sm" variant="outline" onClick={() => void r.run()}><Icon name="sparkles-line" className="size-4" />Find answers with AI</Button>}>

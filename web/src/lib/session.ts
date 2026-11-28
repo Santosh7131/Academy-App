@@ -111,7 +111,9 @@ async function refuseDeveloper(r: SignIn) {
 }
 
 function signIn(r: SignIn, via: 'google' | 'password') {
-  set({ token: r.token, user: r.user, tuitions: r.tuitions ?? [], tuitionId: null, restored: true, updateRequired: false, signedInWith: via });
+  // Join links are for students: a tutor's sign-in forgets one, as app/lib/router.dart does.
+  const forget = r.user?.role === 'teacher' ? { pendingJoin: null } : {};
+  set({ token: r.token, user: r.user, tuitions: r.tuitions ?? [], tuitionId: null, restored: true, updateRequired: false, signedInWith: via, ...forget });
 }
 
 let refreshing: Promise<void> | null = null;
@@ -253,3 +255,16 @@ export function useSession() {
 
 /** Where a signed-in person's pages start. */
 export const homeOf = (role: Role | undefined) => (role === 'teacher' ? '/t' : '/s');
+
+const within = (path: string | undefined, home: string) => !!path && (path === home || path.startsWith(`${home}/`) || path.startsWith(`${home}?`));
+
+/**
+ * Where a signed-in person goes from the login, a sign-up or the app's first page, as app/lib/router.dart sends them: a student
+ * who opened a join link to Join a tuition, where it waits with Ask to join; anyone else back to [from] when it is one of their
+ * own pages, or Home.
+ */
+export function landingOf(role: Role | undefined, pendingJoin: string | null, from?: string): string {
+  if (role === 'student' && pendingJoin) return '/s/join';
+  const home = homeOf(role);
+  return within(from, home) ? from! : home;
+}

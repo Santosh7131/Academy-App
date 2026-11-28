@@ -2,6 +2,7 @@ import { waitUntil } from '@neon/functions';
 import { Hono } from 'hono';
 import { clearTries, LOCK_MINUTES, lockedError, takeTry, tuitionOf, verifySecret, type AppEnv } from '../lib/auth.ts';
 import { pool, q, q1, tq, tq1, tx } from '../lib/db.ts';
+import { googleClientIds, verifyGoogleToken } from '../lib/google.ts';
 import { bad, bool, HttpError, notFound, str, uuid } from '../lib/http.ts';
 import { addLevel, cleanLabel, CUSTOM_MAX, CUSTOM_MIN, levelInUse, levelIn, levelsOf } from '../lib/levels.ts';
 import { afterTestChange } from '../lib/notify.ts';
@@ -49,7 +50,9 @@ tuitionRoutes.patch('/tuition', async (c) => {
 });
 
 /**
- * Deletes the tuition for good, with the owner's password: its tests and the students' results, papers, questions, groups, courses
+ * Deletes the tuition for good, with the owner's password ({ secret }), or ({ id_token }) for a login made with Google, which has no
+ * password to type, by choosing the same Google account again, as a student deleting their account does (POST /auth/delete-account).
+ * It takes the tuition's tests and the students' results, papers, questions, groups, courses
  * and Library files, and the accounts of its tutors who are in no other tuition, the owner's too. Students keep their accounts (they
  * made them, and can join another tuition or delete them themselves), and so does any tutor with a place in another tuition (or a
  * request waiting there), or who had only asked to join. The money that came in stays on record: credit lines
@@ -60,18 +63,28 @@ tuitionRoutes.post('/tuition/delete', async (c) => {
   if (t.role !== 'owner') throw new HttpError(403, 'not_owner', 'Only the owner can delete the tuition.');
   const me = c.get('user');
   const b = await readBody(c);
-  const secret = str(b, 'secret', { max: 200 })!;
-  const u = await q1<{ secret_hash: string; secret_salt: string }>('select secret_hash, secret_salt from users where id = $1', [me.id]);
-  if (!u) throw notFound('Your account');
-  // Checked as a login checks it: every wrong try counts toward the lockout. A wrong password is 403, not 401, so the app does not
-  // take it for a session that ended.
-  const tried = await takeTry(me.id);
-  if (tried.locked) throw lockedError(tried.minutes);
-  if (!(await verifySecret(secret, u.secret_hash, u.secret_salt))) {
-    if (tried.lastTry) throw lockedError(LOCK_MINUTES);
-    throw new HttpError(403, 'wrong_password', 'That password is not right.');
+  if (typeof b.id_token === 'string' && b.id_token) {
+    // A token from another Google account, or for a login not made with Google, is refused as the student's route refuses it.
+    const g = await q1<{ google_sub: string | null }>('select google_sub from users where id = $1', [me.id]);
+    if (!g) throw notFound('Your account');
+    const audiences = googleClientIds();
+    const other = new HttpError(403, 'wrong_google', 'That is not the Google account this login uses.');
+    if (!audiences.length || !g.google_sub) throw other;
+    if ((await verifyGoogleToken(b.id_token, audiences)).sub !== g.google_sub) throw other;
+  } else {
+    const secret = str(b, 'secret', { max: 200 })!;
+    const u = await q1<{ secret_hash: string; secret_salt: string }>('select secret_hash, secret_salt from users where id = $1', [me.id]);
+    if (!u) throw notFound('Your account');
+    // Checked as a login checks it: every wrong try counts toward the lockout. A wrong password is 403, not 401, so the app does not
+    // take it for a session that ended.
+    const tried = await takeTry(me.id);
+    if (tried.locked) throw lockedError(tried.minutes);
+    if (!(await verifySecret(secret, u.secret_hash, u.secret_salt))) {
+      if (tried.lastTry) throw lockedError(LOCK_MINUTES);
+      throw new HttpError(403, 'wrong_password', 'That password is not right.');
+    }
+    await clearTries(me.id);
   }
-  await clearTries(me.id);
 
   const T = t.id;
   // What storage holds for the tuition, found while its rows still say so. Question pictures and Library files sit under the

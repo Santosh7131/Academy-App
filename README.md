@@ -216,7 +216,11 @@ tuition's ids.
 Every group and every course has a link that a tutor shares to invite students. Invite students, on
 the group's or course's page, shows it as a QR code to scan with a phone camera, with Copy link,
 Share link, and Share the QR code as a picture: a 1080 × 1350 image with the group's name, the
-tuition and the code to type.
+tuition and the code to type. The web app's Invite students (on the group's or course's page, and
+Link and QR code on Invite students) shows the same QR code, with Copy an invitation, Copy the link
+alone, and Save the QR code as a picture, which saves the same picture as a PNG
+(`web/src/components/qr.tsx`, drawn with qrcode-generator by Kazuhiko Arase, whose QR code the
+Android app's qr package is a port of).
 
 - **The link** is `<JOIN_LINK_BASE>/j/<code>`. `JOIN_LINK_BASE` is set on the function; without it
   the link uses the API's own address. The code is 10 characters from the join code's letters,
@@ -225,7 +229,11 @@ tuition and the code to type.
   with Open in the app, and Get the app once `APP_DOWNLOAD_URL` is set. Open in the app is an
   Android intent link to `<app id>://app/join/<code>`, which falls back to `APP_DOWNLOAD_URL` when
   the app is not on the phone. The app keeps the code through sign-up or login and then offers it:
-  Ask to join. The page has no scripts, is never cached or indexed and gives away no ids.
+  Ask to join. The page has no scripts, is never cached or indexed and gives away no ids. Once
+  `WEB_APP_URL` is set, it offers the web app first, Open AnyTutor in the browser, at
+  `<WEB_APP_URL>#/join/<code>`, and names the other button Open the Android app. The web app keeps
+  the code through login or sign-up the same way: a student who logs in or signs up from there lands
+  on Join a tuition with Ask to join, and a tutor's login forgets the code.
   `GET /join/<code>` returns the same summary as JSON.
 - **Asking** (`POST /student/join` with the link's code) puts the student in the tutor's join
   requests with what they asked for. Let in adds them to the group (its class, with that subject)
@@ -323,8 +331,12 @@ AI work is paid for in advance, from each tuition's credit, which the tuition's 
 
 ## Deleting a tuition
 
-The owner deletes the tuition from Settings, with their password (`POST /teacher/tuition/delete`;
-a wrong password counts as a wrong try, as at login). In one transaction everything of the tuition
+The owner deletes the tuition from Settings, with their password (`POST /teacher/tuition/delete`
+with `{ secret }`; a wrong password counts as a wrong try, as at login). A login made with Google
+has no password, so since 28 November 2026 the web app asks its owner to choose the same Google
+account again and sends `{ id_token }`, which the server checks as it checks a student deleting
+their account; another Google account is refused (403 `wrong_google`). The Android app still asks
+for the password only. In one transaction everything of the tuition
 goes, its tests first so their questions can follow, and so do the accounts of its tutors who are in
 no other tuition; their old logins stop working. Students keep their accounts, which are their own:
 a student loses this tuition and what they wrote there, keeps any other tuition and its results,
@@ -338,7 +350,8 @@ go with the tuition and leave the developer with money that matches nothing. Onc
 (it then stays on record with the tuition's name) or declined, the tuition can go.
 Its registers and fee records (see "Attendance" and "Fees") are the tuition's own and go with it.
 
-`tools/delete-test.ts` checks it against the local stack.
+`tools/delete-test.ts` checks it against the local stack, with a password. The Google way needs a
+real Google sign-in, so it has been tried only as far as the web app's page, against stand-in replies.
 
 A student deletes their own account from their profile (`POST /auth/delete-account`), with their
 password, or by choosing their Google account again if they sign in with Google. Everything of
@@ -1086,6 +1099,8 @@ Set these on the function too, or leave them out:
 - `JOIN_LINK_BASE`: the address join links start with, if it is not the API's own (see "Join links").
 - `APP_DOWNLOAD_URL`: an `https://` page to get the app from, which a join link's page offers to a
   phone that does not have the app yet.
+- `WEB_APP_URL`: the web app's `https://` address, such as `https://dev.anytutor.pages.dev/app/` on
+  dev, which a join link's page then offers first (see "Join links").
 
 To reset a tutor's forgotten password, run this in a terminal and type the new password at the
 hidden prompt:
@@ -1183,7 +1198,9 @@ itself and the app under `/app/`, one origin for both, so the CORS rules below n
 (its first run makes the project). Every push to main that touches the web app or the website puts a build for the dev
 server at https://dev.anytutor.pages.dev (the app at `/app/`); Actions → Web app → Run workflow → `live` puts a build for
 the live server at https://anytutor.pages.dev, once `LIVE_API_BASE` in the workflow names the live function. It needs two
-repository secrets: `CLOUDFLARE_API_TOKEN`, a token that can only edit Pages, and `CLOUDFLARE_ACCOUNT_ID`.
+repository secrets: `CLOUDFLARE_API_TOKEN`, a token that can only edit Pages, and `CLOUDFLARE_ACCOUNT_ID`. On the
+API function, set `WEB_APP_URL` to the app's address (`https://dev.anytutor.pages.dev/app/` for dev) so a join link's page
+opens it (see "Join links").
 
 Until then the web version was the Android app's own code built for a browser. The rest of this section is about that
 build: it still builds, but nothing puts it online now. Its rules for the API, the file store and HTTPS hold for the

@@ -320,7 +320,7 @@ export function InvitePage() {
         <CardHead title="A link for each group and course">
           <Count n={targets.length} />
         </CardHead>
-        <p className="border-t border-border px-4 pt-3 text-sm text-muted-foreground">A student who opens a group's link asks to join that group, so they need no class chosen.</p>
+        <p className="border-t border-border px-4 pt-3 text-sm text-muted-foreground">A student who opens a group's link, or scans its QR code, asks to join that group, so they need no class chosen.</p>
         {targets.length ? (
           <ul className="mt-3">
             {targets.map((x) => (
@@ -332,8 +332,8 @@ export function InvitePage() {
                   <span className="truncate font-[550]">{x.label}</span>
                 </span>
                 <Button variant="outline" size="sm" onClick={() => setTarget(x)}>
-                  <Icon name="link-line" className="size-4" />
-                  Get the link
+                  <Icon name="qrcode-line" className="size-4" />
+                  Link and QR code
                 </Button>
               </li>
             ))}

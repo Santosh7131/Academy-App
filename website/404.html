@@ -8,8 +8,9 @@
 <meta name="color-scheme" content="light dark">
 <style>
   /* Self-contained, so it still looks right when the missing address is deep inside the site. */
-  :root { --bg: #FAFAFB; --ink: #0E0E11; --muted: #8E8E99; --action: #0E0E11; --action-ink: #FAFAFB; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #0C0C0F; --ink: #F4F4F7; --muted: #90909C; --action: #F4F4F7; --action-ink: #0E0E11; } }
+  /* The same graphite and blue as style.css. */
+  :root { --bg: #F6F6F7; --ink: #17171A; --muted: #5F5F69; --action: #146EF5; --action-hover: #0F5FD9; --action-ink: #FFF; --focus: #146EF5; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1A1A1D; --ink: #ECECF1; --muted: #A5A5AE; --focus: #5091FF; } }
   body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--ink);
          font: 500 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: -.01em; }
   main { padding: 40px 20px; max-width: 30em; }
@@ -18,7 +19,8 @@
   p { color: var(--muted); }
   a { display: inline-flex; align-items: center; min-height: 52px; padding: 0 22px; border-radius: 14px; margin-top: 12px;
       background: var(--action); color: var(--action-ink); font-weight: 700; text-decoration: none; letter-spacing: -.03em; }
-  a:focus-visible { outline: 2px solid #5B3DF5; outline-offset: 3px; }
+  a:hover { background: var(--action-hover); }
+  a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 </style>
 </head>
 <body>

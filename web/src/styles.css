@@ -1,0 +1,236 @@
+@import "tailwindcss";
+
+/* AnyTutor on the web: graphite grey with one vivid azure blue for what to press, in light and dark. Santosh's pick on
+   25 Nov 2026 ("A: graphite + azure"), after asking for "darkish grey and vibrant blue, just like Claude vibrant red and orange".
+   Every colour is a token here; components use them through Tailwind (bg-card, text-muted-foreground, border-border, ...).
+   Light or dark follows the computer's setting unless Settings says otherwise. Every text and background pair was checked
+   for contrast (notes/colour-options-25-nov in E:\Academy app); white on the blue is 4.6:1. */
+
+@font-face {
+  font-family: "Geist";
+  src: url("./assets/fonts/Geist.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("./assets/fonts/GeistMono.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --background: #f6f6f7;
+  --foreground: #17171a;
+  --card: #ffffff;
+  --card-foreground: #17171a;
+  --popover: #ffffff;
+  --popover-foreground: #17171a;
+  --primary: #146ef5;
+  --primary-foreground: #ffffff;
+  --secondary: #e9e9ee;
+  --secondary-foreground: #393941;
+  --muted: #f1f1f3;
+  --muted-foreground: #5f5f69;
+  --accent: #e8e8ed;
+  --accent-foreground: #17171a;
+  --border: #e3e3e8;
+  --input: #d2d2d9;
+  --field: #ffffff;
+  --ring: rgb(20 110 245 / 0.75);
+  --track: #e6e6ea;
+  --sidebar: #f6f6f7;
+  --destructive: #c62f2a;
+  --destructive-foreground: #ffffff;
+  --destructive-soft: #fdecea;
+  --destructive-text: #a8231e;
+  --success: #1f8a5b;
+  --success-soft: #e3f4ec;
+  --success-text: #136b45;
+  --warning: #d68a00;
+  --warning-soft: #fdf1dc;
+  --warning-text: #8a5a00;
+  --info-soft: #e6efff;
+  --info-text: #1d4fb8;
+  --scrim: rgb(14 14 17 / 0.4);
+  --menu-shadow: 0 0 0 1px #e3e3e8, 0 4px 12px -2px rgb(14 14 17 / 0.1);
+  --overlay-shadow: 0 0 0 1px #e3e3e8, 0 16px 40px -12px rgb(14 14 17 / 0.25);
+  --lift-shadow: 0 0 0 1px #e3e3e8, 0 8px 24px -8px rgb(14 14 17 / 0.14);
+  color-scheme: light;
+}
+
+/* Dark: deep graphite. First as light as the slate before it; Santosh then found that "too grey" ("make it more darker", 25 Nov
+   2026 night), so the page now sits about halfway to the phone app's near black, which he had found too dark on a computer.
+   Darker cards also lift the blue: a blue button against a card is 3.5:1. The same values twice: for a computer set to dark,
+   and for dark chosen in the app's own Settings. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --background: #1a1a1d;
+    --foreground: #ececf1;
+    --card: #222226;
+    --card-foreground: #ececf1;
+    --popover: #29292d;
+    --popover-foreground: #ececf1;
+    --primary: #146ef5;
+    --primary-foreground: #ffffff;
+    --secondary: #2d2d32;
+    --secondary-foreground: #d4d4db;
+    --muted: #1e1e21;
+    --muted-foreground: #a5a5ae;
+    --accent: #2d2d32;
+    --accent-foreground: #ececf1;
+    --border: rgb(255 255 255 / 0.08);
+    --input: rgb(255 255 255 / 0.15);
+    --field: #1e1e21;
+    --ring: rgb(80 145 255 / 0.8);
+    --track: #141417;
+    --sidebar: #141417;
+    --destructive: #ef5b54;
+    --destructive-foreground: #0c0c0f;
+    --destructive-soft: rgb(239 91 84 / 0.14);
+    --destructive-text: #ffb3ae;
+    --success: #4cc38a;
+    --success-soft: rgb(76 195 138 / 0.14);
+    --success-text: #9be3bd;
+    --warning: #f0b43c;
+    --warning-soft: rgb(240 180 60 / 0.14);
+    --warning-text: #f7d48c;
+    --info-soft: rgb(20 110 245 / 0.18);
+    --info-text: #a8c8ff;
+    --scrim: rgb(0 0 0 / 0.6);
+    --menu-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 4px 12px -2px rgb(0 0 0 / 0.5);
+    --overlay-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 16px 40px -12px rgb(0 0 0 / 0.65);
+    --lift-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 8px 24px -8px rgb(0 0 0 / 0.5);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --background: #1a1a1d;
+  --foreground: #ececf1;
+  --card: #222226;
+  --card-foreground: #ececf1;
+  --popover: #29292d;
+  --popover-foreground: #ececf1;
+  --primary: #146ef5;
+  --primary-foreground: #ffffff;
+  --secondary: #2d2d32;
+  --secondary-foreground: #d4d4db;
+  --muted: #1e1e21;
+  --muted-foreground: #a5a5ae;
+  --accent: #2d2d32;
+  --accent-foreground: #ececf1;
+  --border: rgb(255 255 255 / 0.08);
+  --input: rgb(255 255 255 / 0.15);
+  --field: #1e1e21;
+  --ring: rgb(80 145 255 / 0.8);
+  --track: #141417;
+  --sidebar: #141417;
+  --destructive: #ef5b54;
+  --destructive-foreground: #0c0c0f;
+  --destructive-soft: rgb(239 91 84 / 0.14);
+  --destructive-text: #ffb3ae;
+  --success: #4cc38a;
+  --success-soft: rgb(76 195 138 / 0.14);
+  --success-text: #9be3bd;
+  --warning: #f0b43c;
+  --warning-soft: rgb(240 180 60 / 0.14);
+  --warning-text: #f7d48c;
+  --info-soft: rgb(20 110 245 / 0.18);
+  --info-text: #a8c8ff;
+  --scrim: rgb(0 0 0 / 0.6);
+  --menu-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 4px 12px -2px rgb(0 0 0 / 0.5);
+  --overlay-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 16px 40px -12px rgb(0 0 0 / 0.65);
+  --lift-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 8px 24px -8px rgb(0 0 0 / 0.5);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-field: var(--field);
+  --color-ring: var(--ring);
+  --color-track: var(--track);
+  --color-sidebar: var(--sidebar);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-text: var(--destructive-text);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-text: var(--success-text);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-text: var(--warning-text);
+  --color-info-soft: var(--info-soft);
+  --color-info-text: var(--info-text);
+  --color-scrim: var(--scrim);
+  --shadow-menu: var(--menu-shadow);
+  --shadow-overlay: var(--overlay-shadow);
+  --shadow-lift: var(--lift-shadow);
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.75rem;
+}
+
+/* The width at which the app gets its sidebar (below it, a bar with a menu): the comps' 900px. */
+@theme {
+  --breakpoint-desk: 56.25rem;
+  /* Wide enough for a page's main column and a 21rem column beside it, with room for a table's names (Home). */
+  --breakpoint-wide: 85rem;
+  /* Text one step up from the kit, for laptops (25 Nov 2026): 15px for the app's own text (text-sm, and the page's default
+     below), 14px for what sits under it (text-[0.875rem]), 12px for table headings and badges. The report card, the fee
+     receipt and the printed test keep their own sizes: they are paper. */
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.375rem;
+}
+
+/* A printed test (pages/tutor/print.tsx): A4 paper, white whatever the screen's theme. */
+@page { size: A4; margin: 14mm; }
+@media print {
+  body { background: #fff !important; color: #000; }
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  /* Menus and dialogs open in a layer of their own above the page (Base UI's portals). */
+  #root { isolation: isolate; }
+  body {
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    font-feature-settings: "ss01";
+    -webkit-font-smoothing: antialiased;
+  }
+  /* No motion anywhere: nothing slides, fades or spins (Santosh's rule for anything he publishes). */
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  ::selection { background: var(--primary); color: var(--primary-foreground); }
+  :focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  a { color: inherit; }
+  button { font: inherit; }
+  .tabular { font-variant-numeric: tabular-nums; }
+  /* Field text stays at 16px on phones, so iOS does not zoom into it. */
+  @media (max-width: 639px) { input, select, textarea { font-size: 1rem !important; } }
+}

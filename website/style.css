@@ -1,31 +1,36 @@
-/* The website, in the app's own look (design/soft-structuralism-ui-guide.md): the same colours, type and soft surfaces.
-   Static: no scripts, no tracking, and no motion of any kind. */
+/* The website, in the web app's look (web/src/styles.css): graphite grey with one vivid azure blue for what to press,
+   Santosh's pick on 25 Nov 2026 ("A: graphite + azure"), with the app's Geist type and soft surfaces. The colours are the
+   app's own, so the site and the app read as one thing. Static: no scripts, no tracking, and no motion of any kind.
+   Text passes 4.5:1 on what it sits on (the free plan's green ₹0, at 44px, passes the 3:1 for large text), and white on
+   the blue is 4.6:1. */
 
 @font-face { font-family: "Geist"; src: url("fonts/Geist.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Geist Mono"; src: url("fonts/GeistMono.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
 
 :root {
   color-scheme: light dark;
-  --bg: #FAFAFB; --surface: #FFF; --sunk: #F3F3F6;
-  --ink: #0E0E11; --body: #3A3A42; --muted: #8E8E99; --faint: #B8B8C2; --hair: #EDEDF1;
-  --action: #0E0E11; --action-ink: #FAFAFB;
-  --ok: #1A9E62; --ok-soft: #EBF8F1; --wn: #C77B1E; --wn-soft: #FDF4E7;
-  --accent: #5B3DF5; --accent-soft: #F0EDFF;
+  --bg: #F6F6F7; --surface: #FFF; --sunk: #E9E9EE;
+  --ink: #17171A; --body: #393941; --muted: #5F5F69; --hair: #E3E3E8;
+  --action: #146EF5; --action-hover: #0F5FD9; --action-ink: #FFF;
+  --ok: #1F8A5B; --wn: #8A5A00; --wn-soft: #FDF1DC;
+  --focus: #146EF5;
   --sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "Geist Mono", ui-monospace, monospace;
   --e1: 0 1px 1px rgba(14,14,17,.018), 0 4px 10px -6px rgba(14,14,17,.06);
   --e2: 0 1px 1px rgba(14,14,17,.02), 0 8px 20px -12px rgba(14,14,17,.09);
   --e3: 0 1px 1px rgba(14,14,17,.02), 0 12px 26px -12px rgba(14,14,17,.09), 0 40px 70px -30px rgba(14,14,17,.12);
-  --e4: 0 2px 4px rgba(14,14,17,.04), 0 18px 40px -14px rgba(14,14,17,.16);
+  /* Under the blue buttons only: a soft shadow of the same blue. */
+  --e4: 0 1px 2px rgba(20,110,245,.18), 0 12px 24px -12px rgba(20,110,245,.55);
   --gutter: 20px;
 }
+/* Dark: the app's deep graphite, with the cards a step lighter than the page and a thin edge instead of shadows. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0C0C0F; --surface: #16161A; --sunk: #1E1E24;
-    --ink: #F4F4F7; --body: #C3C3CE; --muted: #90909C; --faint: #63636F; --hair: #24242C;
-    --action: #F4F4F7; --action-ink: #0E0E11;
-    --ok: #3FCC8B; --ok-soft: #12301F; --wn: #E5A44E; --wn-soft: #33240E;
-    --accent: #9F8CFF; --accent-soft: #1E1940;
+    --bg: #1A1A1D; --surface: #222226; --sunk: #2D2D32;
+    --ink: #ECECF1; --body: #D4D4DB; --muted: #A5A5AE; --hair: rgba(255,255,255,.08);
+    --action: #146EF5; --action-hover: #0F5FD9; --action-ink: #FFF;
+    --ok: #4CC38A; --wn: #F7D48C; --wn-soft: rgba(240,180,60,.14);
+    --focus: #5091FF;
     --e1: none; --e2: none; --e3: none; --e4: none;
   }
   .card, .step, .price, .faq details, .shot, .note { border: 1px solid var(--hair); }
@@ -40,7 +45,7 @@ body {
 }
 img { max-width: 100%; height: auto; display: block; }
 a { color: var(--ink); text-underline-offset: 3px; }
-a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 6px; }
 .num { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
 .wrap { max-width: 1080px; margin: 0 auto; padding: 0 var(--gutter); }
 .skip { position: absolute; left: -9999px; }
@@ -54,8 +59,9 @@ a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outli
 .top nav { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
 .top nav a { text-decoration: none; color: var(--muted); font-weight: 600; font-size: 14.5px; padding: 6px 10px; border-radius: 10px; }
 .top nav a:hover { color: var(--ink); background: var(--sunk); }
-.top nav a.dl { color: var(--ink); background: var(--sunk); }
-@media (prefers-color-scheme: dark) { .brand img { box-shadow: 0 0 0 1px var(--hair); } }
+/* Start free is the one blue thing in the bar, as the main action is in the app. */
+.top nav a.dl { color: var(--action-ink); background: var(--action); }
+.top nav a.dl:hover { color: var(--action-ink); background: var(--action-hover); }
 .top nav a.in { color: var(--ink); }
 /* On a phone the sections are a scroll away: only Log in and Start free stay beside the name. */
 @media (max-width: 560px) {
@@ -81,7 +87,9 @@ section { padding: 56px 0; }
   border-radius: 14px; font-weight: 700; font-size: 16px; letter-spacing: -.03em; text-decoration: none;
   background: var(--action); color: var(--action-ink); box-shadow: var(--e4);
 }
+.btn:hover { background: var(--action-hover); }
 .btn.second { background: var(--surface); color: var(--ink); box-shadow: var(--e1); }
+.btn.second:hover { background: var(--sunk); }
 @media (prefers-color-scheme: dark) { .btn.second { border: 1px solid var(--hair); } }
 .btn svg { width: 20px; height: 20px; flex: none; }
 

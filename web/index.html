@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>AnyTutor</title>
+<link rel="icon" href="/icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<script>
+  // The light or dark the person picked in Settings (src/lib/theme.ts keeps it), put on the page before anything is drawn, so a
+  // computer set to dark never shows a flash of dark to someone who chose light, or the other way round.
+  try {
+    var t = localStorage.getItem('anytutor.theme');
+    if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+  } catch (e) {}
+</script>
+</head>
+<body>
+<div id="root"></div>
+<noscript>AnyTutor needs JavaScript. Turn it on in your browser, then open this page again.</noscript>
+<script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

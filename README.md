@@ -71,6 +71,7 @@ phones and app versions in use, and how the server is doing.
 | | |
 |---|---|
 | `app/` | Flutter, for Android and for browsers (see "The web version"). Tutors and students use the same app. |
+| `web/` | React, for browsers: the web version online, under `/app/` on the website's address (see "The web version"). |
 | `admin/` | Flutter, Android. The developer's console. |
 | `api/` | TypeScript and Hono on Neon Functions, with Postgres and object storage on Neon. |
 | AI | Google Gemini reads the pages; Groq's gpt-oss models, with a Gemini checker, work out the answers. |
@@ -1162,6 +1163,32 @@ changing it. It writes the web version's icons in `app/web` too.
 
 ## The web version
 
+Tutors and students can use AnyTutor in a browser too, on a computer or a phone, with the same logins.
+Since 28 November 2026 the web version online is a React app of its own in `web/` (React, Vite and
+Tailwind), with a sidebar on a computer and a phone's layout on a phone. It sends the API the same
+headers as the Android app and names the Android app's version (`app/pubspec.yaml`), so the server
+answers both alike.
+
+```powershell
+cd web
+npm install
+npm run dev     # http://127.0.0.1:18792/app/, its /api passed on to the API at http://127.0.0.1:18787
+npm test
+npm run build   # web/dist, for the server whose address is in VITE_API_BASE
+```
+
+**On Cloudflare Pages.** `.github/workflows/web-app.yml` builds `web/` on GitHub (its tests first, then the build with
+`VITE_API_BASE` set to the server's address) and puts it on Cloudflare Pages with the website: `website/` at the address
+itself and the app under `/app/`, one origin for both, so the CORS rules below name the address alone. Project `anytutor`
+(its first run makes the project). Every push to main that touches the web app or the website puts a build for the dev
+server at https://dev.anytutor.pages.dev (the app at `/app/`); Actions → Web app → Run workflow → `live` puts a build for
+the live server at https://anytutor.pages.dev, once `LIVE_API_BASE` in the workflow names the live function. It needs two
+repository secrets: `CLOUDFLARE_API_TOKEN`, a token that can only edit Pages, and `CLOUDFLARE_ACCOUNT_ID`.
+
+Until then the web version was the Android app's own code built for a browser. The rest of this section is about that
+build: it still builds, but nothing puts it online now. Its rules for the API, the file store and HTTPS hold for the
+React app too.
+
 The same app, built for a browser: tutors and students use it on a computer, or in a phone's
 browser, with the same logins. The build is a folder of plain files that any static host can serve.
 
@@ -1184,14 +1211,6 @@ opens it:
 - **Caching.** Every build keeps the same file names, so the host must not let browsers keep
   `index.html`, `flutter_bootstrap.js`, `main.dart.js`, `version.json` or `assets/` without asking
   again (`Cache-Control: no-cache`); `canvaskit/` can be kept.
-
-**On Cloudflare Pages.** `.github/workflows/web-app.yml` builds it on GitHub (with `-BaseHref /app/`) and puts it on
-Cloudflare Pages with the website: `website/` at the address itself and the app under `/app/`, one origin for both, so
-the CORS rules above name the address alone. Project `anytutor` (its first run makes the project). Every push to main
-that touches the app or the website puts a build for the dev server at https://dev.anytutor.pages.dev (the app at `/app/`);
-Actions → Web app → Run workflow → `live` puts a build for the live server at https://anytutor.pages.dev, once
-`LIVE_API_BASE` in the workflow names the live function. It needs two repository secrets: `CLOUDFLARE_API_TOKEN`, a
-token that can only edit Pages, and `CLOUDFLARE_ACCOUNT_ID`.
 
 To try it on this PC against the local API, build it for `tools/dev-serve.mjs`, start the API with
 the page's address let in, and serve the build:

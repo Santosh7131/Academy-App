@@ -1,7 +1,7 @@
-# Builds the web app (README "The web version") on GitHub and puts it on Cloudflare Pages, with the website (website/):
-# the website at the address itself and the app under /app/, one origin for both.
+# Builds the web app, the React app in web/ (README "The web version"), on GitHub and puts it on Cloudflare Pages with the
+# website (website/): the website at the address itself and the app under /app/, one origin for both.
 #
-# - Every push to main that touches the app or the website puts a build for the dev server at https://dev.anytutor.pages.dev
+# - Every push to main that touches the web app or the website puts a build for the dev server at https://dev.anytutor.pages.dev
 #   (a preview of the project: public, and kept out of search engines by Cloudflare).
 # - Actions → Web app → Run workflow does the same by hand. Choosing "live" builds for the live server and puts it at
 #   https://anytutor.pages.dev; it is refused until LIVE_API_BASE below holds the live function's address. Only someone
@@ -9,18 +9,20 @@
 #
 # It needs two repository secrets (Settings → Secrets and variables → Actions): CLOUDFLARE_API_TOKEN, a Cloudflare token
 # that can only edit Pages (Account · Cloudflare Pages · Edit), and CLOUDFLARE_ACCOUNT_ID. The page can call the API only
-# from an address listed in the function's CORS_ORIGINS. Flutter comes straight from its own repository and the upload is
-# Cloudflare's own tool, Wrangler, at a fixed version: no third-party action in between.
+# from an address listed in the function's CORS_ORIGINS. The web app's packages come from npm at the versions in
+# web/package-lock.json, and the upload is Cloudflare's own tool, Wrangler, at a fixed version: no third-party action in between.
+#
+# Until 28 Nov 2026 it built the Android app's own code for a browser instead (Flutter, tools/build-web.ps1).
 name: Web app
 
 on:
   push:
     branches: [main]
     paths:
-      - 'app/**'
+      - 'web/**'
       - 'website/**'
-      - 'tools/build-web.ps1'
-      - 'tools/web-sri.mjs'
+      # The web app names the Android app's version, which web/vite.config.ts reads from here.
+      - 'app/pubspec.yaml'
       - '.github/workflows/web-app.yml'
   workflow_dispatch:
     inputs:
@@ -102,18 +104,19 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
 
-      # Flutter straight from its own repository at the version the project is built with, as in checks.yml.
-      - name: Install Flutter
-        run: |
-          git clone --depth 1 --branch 3.47.2 https://github.com/flutter/flutter.git "$HOME/flutter"
-          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
-
+      # The React app, built for the chosen server: web/src/lib/api.ts takes the server's address from VITE_API_BASE, and
+      # web/vite.config.ts builds it for /app/. Its checks run first, so a failing one stops the upload.
       - name: Build the web app
-        shell: pwsh
+        working-directory: web
         env:
-          API_BASE: ${{ steps.target.outputs.api }}
-        run: ./tools/build-web.ps1 -ApiBase $env:API_BASE -BaseHref /app/
+          VITE_API_BASE: ${{ steps.target.outputs.api }}
+        run: |
+          npm ci
+          npm test
+          npm run build
 
       # The website's pages at the root and the app in app/. The website's README is for whoever edits it, not for visitors.
       - name: Put the website and the app together
@@ -123,7 +126,7 @@ jobs:
           mkdir -p "$site"
           cp -R website/. "$site/"
           rm -f "$site/README.md" "$site/.nojekyll"
-          cp -R app/build/web "$site/app"
+          cp -R web/dist "$site/app"
           echo "SITE=$site" >> "$GITHUB_ENV"
           ls "$site" "$site/app"
 

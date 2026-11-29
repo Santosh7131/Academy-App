@@ -18,7 +18,7 @@ python -m http.server 8099 --directory website
 
 Then open http://127.0.0.1:8099/.
 
-## Before it goes online
+## Still to fill in
 
 Everything still to be filled in is marked on the pages: `FILL-IN` in the text, shown in orange.
 
@@ -42,7 +42,7 @@ Everything still to be filled in is marked on the pages: `FILL-IN` in the text, 
 `.github/workflows/web-app.yml` puts this folder on Cloudflare Pages together with the web app: these
 pages at the address itself and the app under `app/`. Every push to main that touches the website or
 the app updates the dev site, https://dev.anytutor.pages.dev (kept out of search engines by Cloudflare);
-the live one, https://anytutor.pages.dev, is a run started by hand once the live server is up. This
+the live one, https://anytutor.pages.dev (up since 29 November 2026), is a run started by hand. This
 README stays out of the upload.
 
 `404.html` carries its own styles, so it still looks right for a missing address deep inside the
@@ -112,7 +112,7 @@ before every AI job, deleting a tuition from a Google login) were added on 28 No
   it as a 1080 × 1350 picture with the group's name, the tuition and the code to type, as the Android app does
   (`web/src/pages/tutor/class-page.tsx`, `web/src/components/qr.tsx`). Read back from the screen and the saved
   picture on 28 November by a reader written from the QR standard; not yet scanned with a phone. The link opens the
-  server's page, which offers the web app first where the API has `WEB_APP_URL` set (on dev since 28 November),
+  server's page, which offers the web app first where the API has `WEB_APP_URL` set (on dev since 28 November, on live since 29 November),
   then the Android app and the code to type in Join a tuition.
 - **Other tutors** are added in Settings, each with a login of their own.
 - **Plans:** Free (20 students, 1 tutor, ₹20 of AI to start), Basic (100 students, 3 tutors, ₹300 of AI a month) and Pro (300 students, 10 tutors, ₹900 of AI a month), from `api/migrations/040_plans.sql`. Sizes and prices are set in the developer app (Settings, Plans); **the Pricing section's plan prices are FILL-INs until they are set there**, and when anything changes, change the Pricing section too. A plan is paid for by UPI, for 1, 3, 6 or 12 months (`PLAN_MONTHS` in `api/src/lib/plans.ts`).

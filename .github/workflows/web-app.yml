@@ -3,9 +3,8 @@
 #
 # - Every push to main that touches the web app or the website puts a build for the dev server at https://dev.anytutor.pages.dev
 #   (a preview of the project: public, and kept out of search engines by Cloudflare).
-# - Actions → Web app → Run workflow does the same by hand. Choosing "live" builds for the live server and puts it at
-#   https://anytutor.pages.dev; it is refused until LIVE_API_BASE below holds the live function's address. Only someone
-#   who can push to this repository can start a run.
+# - Actions → Web app → Run workflow does the same by hand. Choosing "live" builds for the live server, LIVE_API_BASE
+#   below, and puts it at https://anytutor.pages.dev. Only someone who can push to this repository can start a run.
 #
 # It needs two repository secrets (Settings → Secrets and variables → Actions): CLOUDFLARE_API_TOKEN, a Cloudflare token
 # that can only edit Pages (Account · Cloudflare Pages · Edit), and CLOUDFLARE_ACCOUNT_ID. The page can call the API only
@@ -45,9 +44,9 @@ env:
   PAGES_PROJECT: anytutor
   PAGES_HOST: anytutor.pages.dev
   DEV_API_BASE: https://br-soft-surf-bi4zsm2n-api.compute.c-5.ap-southeast-1.aws.neon.tech
-  # The live function's address, filled in when the live server goes up. Before the first live run, check in the
-  # Cloudflare dashboard that the project's production branch is main.
-  LIVE_API_BASE: ''
+  # The live function's address: the API on the main branch, up since 29 Nov 2026. The project's production branch is
+  # main, so a live run is served at the address itself.
+  LIVE_API_BASE: https://br-late-violet-bism4ch3-api.compute.c-5.ap-southeast-1.aws.neon.tech
   WRANGLER_VERSION: 4.159.0
   WRANGLER_SEND_METRICS: 'false'
 

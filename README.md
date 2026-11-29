@@ -1066,8 +1066,10 @@ Anyone can sign up as a tutor, so each door has a ceiling:
   refuses uploads that give no size, once those apps are gone. A picture key names the tuition it was made for, and a
   question or draft can only point at its own tuition's keys, so a signed link to another file is never handed out.
   A chapter or student id another tuition owns is refused everywhere.
-- **Browsers:** the API sends no CORS headers, so no web page can call it. A web build for testing is let in
-  only by setting `CORS_ORIGINS` (comma separated origins) on a dev function; the live one never sets it.
+- **Browsers:** the API sends CORS headers only to the origins in `CORS_ORIGINS` (comma separated) on its function,
+  so no other web page can call it: https://dev.anytutor.pages.dev on dev and https://anytutor.pages.dev on live,
+  where the web app is. The live bucket's CORS rule names the live address alone (GET, PUT and HEAD); the dev
+  bucket's still allows any origin. Every file still needs a signed link.
 - **Android:** traffic is HTTPS only in release builds, Android's auto-backup is off, and an update only
   installs over an app signed with the same key, so a swapped download cannot take over a phone.
 - **The admin app** counts each client's requests and prices its AI use (Clients tab): a tuition using far more
@@ -1089,6 +1091,15 @@ neon env pull --branch main --file .env.main
 The first pull takes only the database settings, because the bucket the full pull expects
 only exists after the first deploy. `create-developer.ts` asks for the password at a hidden
 prompt. Note the address of the API function on `main`: every release build needs it (see below).
+
+**Set up on 29 November 2026.** The live API is at
+`https://br-late-violet-bism4ch3-api.compute.c-5.ap-southeast-1.aws.neon.tech` (`LIVE_API_BASE` in
+`.github/workflows/web-app.yml`), and the website and web app are at https://anytutor.pages.dev. The function has
+`CORS_ORIGINS=https://anytutor.pages.dev`, `WEB_APP_URL=https://anytutor.pages.dev/app/` and
+`LIBRARY_QUOTA_BYTES=209715200` (200 MB of Library files a tuition while the Neon project is on the free plan), and
+its bucket lets in https://anytutor.pages.dev alone. Not done there yet: the developer login, the AI keys, the UPI
+details, and `GOOGLE_CLIENT_ID`, which waits until Google's console lets in https://anytutor.pages.dev (with the id
+set and the address not let in, the web app would show a Google button that fails).
 
 Then upload the AI keys with `tools/upload-groq-keys.ps1 -Branch main`, and set the UPI id and
 name tutors pay to in the admin app (Settings → AI credit).
